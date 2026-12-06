@@ -81,11 +81,24 @@ KnapsackResult knapsack_backtracking(const std::vector<Item>& items, int capacit
 }
 
 KnapsackResult knapsack_branch_and_bound(const std::vector<Item>& items, int capacity) {
+    if (capacity < 0) return {};
+
+    std::vector<int> base_chosen;
+    int base_value = 0;
     std::vector<IndexedItem> sorted;
     sorted.reserve(items.size());
     for (int i = 0; i < static_cast<int>(items.size()); ++i) {
-        const double density = items[i].weight == 0 ? 0.0
-            : static_cast<double>(items[i].value) / items[i].weight;
+        if (items[i].weight == 0) {
+            if (items[i].value > 0) {
+                base_chosen.push_back(i);
+                base_value += items[i].value;
+            }
+            continue;
+        }
+        if (items[i].value <= 0) {
+            continue;
+        }
+        const double density = static_cast<double>(items[i].value) / items[i].weight;
         sorted.push_back({items[i], i, density});
     }
     std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
@@ -93,8 +106,8 @@ KnapsackResult knapsack_branch_and_bound(const std::vector<Item>& items, int cap
     });
 
     KnapsackResult best;
-    std::vector<int> chosen;
-    bounded_dfs(sorted, capacity, 0, 0, 0, chosen, best);
+    std::vector<int> chosen = base_chosen;
+    bounded_dfs(sorted, capacity, 0, 0, base_value, chosen, best);
     std::sort(best.selected_indices.begin(), best.selected_indices.end());
     return best;
 }

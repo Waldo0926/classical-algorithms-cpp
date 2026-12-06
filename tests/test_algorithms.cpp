@@ -46,6 +46,34 @@ int main() {
         require(ga.weight <= capacity, "Genetic result must be feasible");
         require(ga.value >= 130, "Seeded genetic run should reach a strong feasible solution");
 
+        {
+            const std::vector<Item> zero_weight_items{{0, 12}, {0, 0}, {0, -5}, {5, 20}, {5, 30}};
+            const auto zw_brute = knapsack_backtracking(zero_weight_items, 5);
+            const auto zw_bnb = knapsack_branch_and_bound(zero_weight_items, 5);
+            require(zw_bnb.value == 42, "Branch and bound must include positive-value zero-weight items");
+            require(zw_bnb.value == zw_brute.value, "Zero-weight branch and bound must match backtracking");
+            require(zw_bnb.weight == 5, "Zero-weight items must not consume capacity");
+            require(zw_bnb.selected_indices == std::vector<int>({0, 4}),
+                    "Zero-weight branch and bound should exclude zero/negative-value zero-weight items");
+
+            const auto zero_cap = knapsack_branch_and_bound(zero_weight_items, 0);
+            require(zero_cap.value == 12 && zero_cap.weight == 0 && zero_cap.selected_indices == std::vector<int>({0}),
+                    "Zero-capacity knapsack should still pick positive-value zero-weight items");
+        }
+
+        {
+            const std::vector<Item> heavy_items{{50, 100}, {60, 120}, {70, 140}};
+            GeneticConfig tight_cfg;
+            tight_cfg.seed = 7;
+            tight_cfg.population_size = 20;
+            tight_cfg.generations = 10;
+            tight_cfg.mutation_rate = 0.0;
+            const auto infeasible = knapsack_genetic(heavy_items, 10, tight_cfg);
+            require(infeasible.weight <= 10, "Genetic knapsack must never return an infeasible weight");
+            require(infeasible.value == 0 && infeasible.weight == 0 && infeasible.selected_indices.empty(),
+                    "Genetic knapsack must return empty solution when no item fits");
+        }
+
         const std::vector<std::vector<int>> graph{
             {0,1,1,0,0},
             {1,0,1,1,0},
